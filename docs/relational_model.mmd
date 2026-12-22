@@ -1,0 +1,53 @@
+erDiagram
+    APP_USER ||--o{ AUTH_SESSION : has
+    APP_USER ||--o{ ENTRY : owns
+    APP_USER o|--o{ ENTRY : deletes
+    ENTRY ||--o| ATTACHMENT : contains
+    APP_USER o|--o{ AUDIT_EVENT : initiates
+
+    APP_USER {
+        bigint user_id PK
+        varchar login UK
+        varchar display_name
+        varchar password_hash
+        varchar role
+        boolean is_active
+        timestamptz created_at
+    }
+    AUTH_SESSION {
+        bigint session_id PK
+        bigint user_id FK
+        bytea token_hash UK
+        varchar device_label
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz revoked_at
+    }
+    ENTRY {
+        bigint entry_id PK
+        bigint owner_id FK
+        varchar kind
+        varchar title
+        text body
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz deleted_at
+        varchar deletion_reason
+        bigint deleted_by FK
+    }
+    ATTACHMENT {
+        bigint entry_id PK,FK
+        uuid storage_key UK
+        varchar original_name
+        varchar media_type
+        bigint size_bytes
+        bytea sha256
+    }
+    AUDIT_EVENT {
+        bigint event_id PK
+        bigint actor_id FK
+        bigint subject_entry_id
+        varchar event_code
+        timestamptz occurred_at
+        jsonb details
+    }

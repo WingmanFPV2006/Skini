@@ -1,0 +1,7 @@
+* text=auto
+*.cs text eol=lf
+*.csproj text eol=lf
+*.sql text eol=lf
+*.json text eol=lf
+*.erwin binary
+*.png binary
