@@ -1,0 +1,15 @@
+-- Run as PostgreSQL administrator against the maintenance database postgres.
+-- This intentionally fails if the roles/database already exist. No DROP commands.
+\set ON_ERROR_STOP on
+CREATE ROLE skini_owner NOLOGIN;
+CREATE ROLE skini_app LOGIN;
+\password skini_app
+CREATE DATABASE skini OWNER skini_owner ENCODING 'UTF8' TEMPLATE template0;
+\connect skini
+REVOKE ALL ON DATABASE skini FROM PUBLIC;
+GRANT CONNECT ON DATABASE skini TO skini_app;
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+SET ROLE skini_owner;
+\ir schema.sql
+\ir grants.sql
+RESET ROLE;
