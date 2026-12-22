@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Mvc;
 using Skini.Common;
 using Skini.Core;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Skini.Api.Controllers;
 
 [Route("api/admin")]
+[Authorize(Roles = Roles.Admin)]
 public sealed class AdminController(FileProvider files, AuditProvider audit) : ActorController
 {
     [HttpGet("storage")]

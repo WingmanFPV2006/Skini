@@ -7,6 +7,11 @@ using Skini.Common;
 using Skini.Core;
 using Skini.Data;
 using Skini.Data.Repositories;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.OpenApi;
+using System.Threading.RateLimiting;
+using Skini.Api;
+using Skini.Api.Security;
 
 var builder = WebApplication.CreateBuilder(args);
 var directory = new DirectoryInfo(builder.Environment.ContentRootPath);
@@ -25,16 +30,32 @@ builder.Services.AddScoped<EntryProvider>();
 builder.Services.AddScoped<FileProvider>();
 builder.Services.AddScoped<CleanupProvider>();
 builder.Services.AddScoped<AuditProvider>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<LoginAttemptGuard>();
+builder.Services.AddScoped<AuthProvider>();
+builder.Services.AddAuthentication("Bearer").AddScheme<AuthenticationSchemeOptions, BearerHandler>("Bearer", _ => { });
+builder.Services.AddAuthorization();
+if (builder.Configuration.GetValue("Cleanup:Enabled", true)) builder.Services.AddHostedService<CleanupWorker>();
 builder.Services.Configure<StorageOptions>(builder.Configuration.GetSection("Storage"));
 builder.Services.PostConfigure<StorageOptions>(o => o.Root = Path.GetFullPath(o.Root, repositoryRoot));
 builder.Services.AddControllers().AddJsonOptions(o =>
     o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase, false)));
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(o =>
+{
+    o.SwaggerDoc("v1", new OpenApiInfo { Title = "Скинь — локальный API", Version = "v1",
+        Description = "Выполните POST /api/auth/login и вставьте Token в Authorize. Учётные данные находятся только в .local/demo-accounts.txt." });
+    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer",
+        Description = "Токен сессии из ответа login. Это непрозрачный Bearer-токен, не JWT." });
+    o.AddSecurityRequirement(document => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] });
+});
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = 429;
     o.AddConcurrencyLimiter("uploads", limiter => { limiter.PermitLimit = 1; limiter.QueueLimit = 0; });
+    o.AddPolicy("login", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "local", _ => new FixedWindowRateLimiterOptions
+        { PermitLimit = 30, Window = TimeSpan.FromMinutes(15), QueueLimit = 0, AutoReplenishment = true }));
 });
 var app = builder.Build();
 app.Use(async (context, next) =>
@@ -62,6 +83,8 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapGet("/health", async (IDbContextFactory<SkiniDbContext> factory, CancellationToken ct) =>
 {
     await using var db = await factory.CreateDbContextAsync(ct);
