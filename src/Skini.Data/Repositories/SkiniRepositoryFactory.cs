@@ -1,20 +1,12 @@
-using System.Collections;
-using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Skini.Data.Repositories;
 
 // Repositories own persistence; the Core library owns business decisions.
-public class Repository<T>(DbSet<T> set) : IQueryable<T>, IAsyncEnumerable<T> where T : class
+public class Repository<T>(DbSet<T> set) where T : class
 {
-    public Type ElementType => ((IQueryable<T>)set).ElementType;
-    public Expression Expression => ((IQueryable<T>)set).Expression;
-    public IQueryProvider Provider => ((IQueryable<T>)set).Provider;
-    public IEnumerator<T> GetEnumerator() => ((IQueryable<T>)set).GetEnumerator();
-    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-    public IAsyncEnumerator<T> GetAsyncEnumerator(CancellationToken ct = default)
-        => set.AsAsyncEnumerable().GetAsyncEnumerator(ct);
+    public IQueryable<T> Query => set;
     public void Add(T entity) => set.Add(entity);
     public void Remove(T entity) => set.Remove(entity);
 }
