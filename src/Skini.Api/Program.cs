@@ -18,8 +18,9 @@ var directory = new DirectoryInfo(builder.Environment.ContentRootPath);
 while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Directory.Build.props")))
     directory = directory.Parent;
 var repositoryRoot = directory?.FullName ?? builder.Environment.ContentRootPath;
-builder.Configuration.AddJsonFile(Path.Combine(repositoryRoot, ".local", "appsettings.Local.json"), optional: true)
-    .AddEnvironmentVariables();
+if (!builder.Environment.IsEnvironment("Testing"))
+    builder.Configuration.AddJsonFile(Path.Combine(repositoryRoot, ".local", "appsettings.Local.json"), optional: true)
+        .AddEnvironmentVariables();
 builder.Services.AddDbContextFactory<SkiniDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Skini")));
 builder.Services.AddScoped<SkiniRepositoryFactory>();
@@ -77,7 +78,7 @@ app.Use(async (context, next) =>
         await context.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails { Status = status, Title = message });
     }
 });
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
     app.UseSwagger();
     app.UseSwaggerUI();
