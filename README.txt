@@ -6,7 +6,7 @@ member/admin, вход и отзыв сессий, сроки хранения �
 Пользовательский веб-интерфейс остаётся отдельным этапом. Для этих лабораторных
 HTTP-операции показываются через Swagger и HTTP Client Rider.
 
-Репозиторий: https://github.com/WingmanFPV2006/Skini (приватный).
+Репозиторий: https://github.com/WingmanFPV2006/Skini
 В Rider откройте Skini.sln.
 
 Быстрый запуск на этом компьютере
